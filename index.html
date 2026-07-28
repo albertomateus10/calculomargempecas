@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cálculo de Margem</title>
+  <meta name="description" content="Calculadora de margem bruta, markup e lucro bruto com PIS/COFINS e ICMS"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 13px;
+      background: #e8ecf0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 12px 48px;
+      color: #1a1a1a;
+    }
+
+
+
+    /* ── Wrapper da tabela ── */
+    .wrapper {
+      width: 100%;
+      max-width: 720px;
+      background: #fff;
+      border: 1px solid #b0b8c4;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+
+    /* ── TABELA ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    /* Células base */
+    td, th {
+      padding: 6px 10px;
+      border: 1px solid #c8d0da;
+      vertical-align: middle;
+      line-height: 1.3;
+    }
+
+    /* ── Linha de título da tabela ── */
+    .row-title td {
+      background: #1a3a5c;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.05em;
+      border-color: #1a3a5c;
+      padding: 10px;
+    }
+
+    /* ── Cabeçalho de seção ── */
+    .row-section td {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 4px 10px;
+      border-color: transparent;
+    }
+    .sec-dados   { background: #6c757d; color: #fff; }
+    .sec-debito  { background: #c0392b; color: #fff; }
+    .sec-credito { background: #27ae60; color: #fff; }
+    .sec-result  { background: #1a3a5c; color: #fff; }
+
+    /* ── Célula de agrupamento (label lateral) ── */
+    .col-group {
+      background: #d6dce4;
+      font-size: 11px;
+      font-weight: 600;
+      color: #444;
+      text-align: center;
+      width: 90px;
+      border-color: #b0b8c4;
+    }
+    .col-group.grp-dados   { background: #c8d0da; }
+    .col-group.grp-debito  { background: #f5cac3; color: #7b1a14; }
+    .col-group.grp-credito { background: #c3e6cb; color: #155724; }
+    .col-group.grp-result  { background: #ccd9e8; color: #1a3a5c; }
+
+    /* ── Rótulo do campo ── */
+    .col-label {
+      background: #f5f6f7;
+      color: #222;
+      font-size: 12.5px;
+    }
+    .col-label.dados-lbl   { background: #f5f6f7; }
+    .col-label.debito-lbl  { background: #fdecea; color: #7b1a14; font-weight: 600; }
+    .col-label.credito-lbl { background: #eafaf1; color: #155724; font-weight: 600; }
+    .col-label.result-lbl  { background: #e8f0f8; color: #1a3a5c; font-weight: 700; font-size: 13px; }
+
+    /* ── Célula de VALOR (input ou fórmula) ── */
+    .col-val {
+      text-align: right;
+      font-weight: 600;
+      font-size: 12.5px;
+      width: 160px;
+    }
+
+    /* Input dentro da célula */
+    .col-val input[type="number"] {
+      width: 100%;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #1a1a1a;
+      background: transparent;
+      text-align: right;
+      padding: 1px 2px;
+    }
+    .col-val input[type="number"]:focus {
+      background: #fff9c4;
+      border-radius: 2px;
+    }
+
+    /* Célula editável */
+    .val-input  { background: #ffffff; }
+    /* Célula calculada */
+    .val-formula { background: #f0f4f8; color: #1a3a5c; }
+
+    /* Cores de fórmula por seção */
+    .val-debito  { background: #fdecea; color: #c0392b; }
+    .val-credito { background: #eafaf1; color: #1a7a40; }
+    .val-result  { background: #dce8f5; color: #0d2b4f; font-size: 13.5px; font-weight: 700; }
+
+    /* ── Coluna lateral "Dados" / "Débito" ── */
+    .right-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.06em;
+      width: 32px;
+      border-color: #b0b8c4;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      transform: rotate(180deg);
+    }
+    .tag-dados   { background: #c8d0da; color: #444; }
+    .tag-debito  { background: #e74c3c; color: #fff; }
+    .tag-credito { background: #27ae60; color: #fff; }
+
+    /* ── Markup (célula grande no canto) ── */
+    .cell-markup {
+      background: #1a3a5c;
+      color: #fff;
+      text-align: center;
+      font-weight: 700;
+      border-color: #1a3a5c;
+    }
+    .cell-markup .mk-lbl { font-size: 10px; font-weight: 500; opacity: 0.8; display: block; }
+    .cell-markup .mk-val { font-size: 22px; font-weight: 700; display: block; }
+
+    /* ── Toggle SIM / NÃO ── */
+    .toggle { display: flex; gap: 0; }
+    .tbtn {
+      padding: 3px 11px;
+      border: 1px solid #b0b8c4;
+      background: #f0f0f0;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #555;
+    }
+    .tbtn:first-child { border-radius: 2px 0 0 2px; }
+    .tbtn:last-child  { border-left: none; border-radius: 0 2px 2px 0; }
+    .tbtn.t-sim { background: #c3e6cb; color: #155724; border-color: #6db97e; }
+    .tbtn.t-nao { background: #f5c6cb; color: #721c24; border-color: #e08591; }
+
+    /* ── Alerta ── */
+    .row-alert td {
+      background: #fff3cd;
+      color: #856404;
+      font-size: 11px;
+      border-color: #ffc107;
+      padding: 5px 10px;
+      display: none;
+    }
+
+    /* ── Animação flash ── */
+    @keyframes flash {
+      0%   { background-color: #fff9c4 !important; }
+      100% { }
+    }
+    .flash { animation: flash 0.35s ease-out; }
+
+    /* ── Linha de totais no resultado ── */
+    .row-result td { border-top: 2px solid #1a3a5c; }
+
+    /* ── Responsivo ── */
+    @media (max-width: 560px) {
+      .col-group { width: 60px; font-size: 10px; }
+      .col-val   { width: 120px; }
+      .right-tag { width: 22px; }
+      h1 { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+<table>
+
+  <!-- Título -->
+  <tr class="row-title">
+    <td colspan="5">CÁLCULO DE MARGEM</td>
+  </tr>
+
+  <!-- ══ Seção DADOS ══ -->
+  <tr class="row-section">
+    <td colspan="5" class="sec-dados">▸ Dados — preencher os campos</td>
+  </tr>
+
+  <!-- Preço de Venda -->
+  <tr>
+    <td class="col-group grp-dados" rowspan="11">Informar<br>todos os<br>campos<br>em cinza</td>
+    <td class="col-label dados-lbl">Preço de Venda R$</td>
+    <td class="col-val val-input">
+      <input type="number" id="precoVenda" value="1580.00" min="0" step="0.01" oninput="calcular()"/>
+    </td>
+    <td class="right-tag tag-dados" rowspan="11">Dados</td>
+  </tr>
+
+  <!-- Desconto -->
+  <tr>
+    <td class="col-label dados-lbl">Desconto %</td>
+    <td class="col-val val-input">
+      <input type="number" id="desconto" value="0" min="0" max="100" step="0.1" oninput="calcular()"/>
+    </td>
+  </tr>
+
+  <!-- PIS/COFINS -->
+  <tr>
+    <td class="col-label dados-lbl">Tem PIS/COFINS? (9,25%)</td>
+    <td class="col-val val-input" style="text-align:right;">
+      <div class="toggle" style="justify-content:flex-end;">
+        <button class="tbtn t-sim" id="btn-pis-sim" onclick="setToggle('pis','SIM')">SIM</button>
+        <button class="tbtn"       id="btn-pis-nao" onclick="setToggle('pis','NAO')">NÃO</button>
+      </div>
+    </td>
+  </tr>
+
+  <!-- ICMS -->
+  <tr>
+    <td class="col-label dados-lbl">Tem ICMS? (17% débito)</td>
+    <td class="col-val val-input" style="text-align:right;">
+      <div class="toggle" style="justify-content:flex-end;">
+        <button class="tbtn t-sim" id="btn-icms-sim" onclick="setToggle('icms','SIM')">SIM</button>
+        <button class="tbtn"       id="btn-icms-nao" onclick="setToggle('icms','NAO')">NÃO</button>
+      </div>
+    </td>
+  </tr>
+
+  <!-- Custo -->
+  <tr>
+    <td class="col-label dados-lbl">Custo (sem IPI e sem ICMS) R$</td>
+    <td class="col-val val-input">
+      <input type="number" id="custo" value="963.00" min="0" step="0.01" oninput="calcular()"/>
+    </td>
+  </tr>
+
+  <!-- IPI -->
+  <tr>
+    <td class="col-label dados-lbl">Valor IPI (destacado na nota) R$</td>
+    <td class="col-val val-input">
+      <input type="number" id="ipi" value="0.00" min="0" step="0.01" oninput="calcular()"/>
+    </td>
+  </tr>
+
+  <!-- Crédito ICMS -->
+  <tr>
+    <td class="col-label dados-lbl">Crédito de ICMS %</td>
+    <td class="col-val val-input">
+      <input type="number" id="creditoICMS" value="12" min="0" max="100" step="0.01" oninput="calcular()"/>
+    </td>
+  </tr>
+
+  <!-- Comissão Peças -->
+  <tr>
+    <td class="col-label dados-lbl">Comissão Vendedor de Peças <span style="color:#888;font-size:11px">(1,5%)</span></td>
+    <td class="col-val val-input" style="text-align:right;">
+      <div class="toggle" style="justify-content:flex-end;">
+        <button class="tbtn" id="btn-pecas-sim" onclick="setToggle('pecas','SIM')">SIM</button>
+        <button class="tbtn t-nao" id="btn-pecas-nao" onclick="setToggle('pecas','NAO')">NÃO</button>
+      </div>
+    </td>
+  </tr>
+
+  <!-- Comissão Acessórios -->
+  <tr>
+    <td class="col-label dados-lbl">Comissão Vendedor de Acessórios <span style="color:#888;font-size:11px">(2%)</span></td>
+    <td class="col-val val-input" style="text-align:right;">
+      <div class="toggle" style="justify-content:flex-end;">
+        <button class="tbtn" id="btn-acessorios-sim" onclick="setToggle('acessorios','SIM')">SIM</button>
+        <button class="tbtn t-nao" id="btn-acessorios-nao" onclick="setToggle('acessorios','NAO')">NÃO</button>
+      </div>
+    </td>
+  </tr>
+
+  <!-- Comissão Veículos -->
+  <tr>
+    <td class="col-label dados-lbl">Comissão Vendedor de Veículos <span style="color:#888;font-size:11px">(3%)</span></td>
+    <td class="col-val val-input" style="text-align:right;">
+      <div class="toggle" style="justify-content:flex-end;">
+        <button class="tbtn t-sim" id="btn-veiculos-sim" onclick="setToggle('veiculos','SIM')">SIM</button>
+        <button class="tbtn" id="btn-veiculos-nao" onclick="setToggle('veiculos','NAO')">NÃO</button>
+      </div>
+    </td>
+  </tr>
+
+  <!-- Outras Despesas -->
+  <tr>
+    <td class="col-label dados-lbl">Outras Despesas sobre a venda R$</td>
+    <td class="col-val val-input">
+      <input type="number" id="outrasDespesas" value="0.00" min="0" step="0.01" oninput="calcular()"/>
+    </td>
+  </tr>
+
+  <!-- Alerta -->
+  <tr class="row-alert" id="row-alert">
+    <td colspan="5">⚠️ Informe um Preço de Venda maior que zero.</td>
+  </tr>
+
+  <!-- ══ Seção DÉBITO ══ -->
+  <tr class="row-section">
+    <td colspan="5" class="sec-debito">▸ Débito — fórmulas automáticas</td>
+  </tr>
+
+  <!-- PV Líquido -->
+  <tr>
+    <td class="col-group grp-debito" rowspan="4">Fórmulas<br>não<br>digitar</td>
+    <td class="col-label debito-lbl">Preço de Venda Líquido</td>
+    <td class="col-val val-debito" id="out-pvLiquido">0,00</td>
+    <td class="right-tag tag-debito" rowspan="4">Débito</td>
+  </tr>
+
+  <!-- ICMS débito -->
+  <tr>
+    <td class="col-label debito-lbl">ICMS sobre a venda (17%)</td>
+    <td class="col-val val-debito" id="out-icmsDebito">0,00</td>
+  </tr>
+
+  <!-- PIS débito -->
+  <tr>
+    <td class="col-label debito-lbl">PIS/COFINS sobre a venda (9,25%)</td>
+    <td class="col-val val-debito" id="out-pisDebito">0,00</td>
+  </tr>
+
+  <!-- Comissão valor -->
+  <tr>
+    <td class="col-label debito-lbl">Comissão sobre a venda R$</td>
+    <td class="col-val val-debito" id="out-comissaoVal">0,00</td>
+  </tr>
+
+  <!-- ══ Seção CRÉDITO ══ -->
+  <tr class="row-section">
+    <td colspan="5" class="sec-credito">▸ Crédito — fórmulas automáticas</td>
+  </tr>
+
+  <!-- ICMS crédito -->
+  <tr>
+    <td class="col-group grp-credito" rowspan="2">Fórmulas<br>não<br>digitar</td>
+    <td class="col-label credito-lbl">ICMS crédito <span id="lbl-credito-pct">12%</span> sobre custo</td>
+    <td class="col-val val-credito" id="out-icmsCredito">0,00</td>
+    <td class="right-tag tag-credito" rowspan="2">Crédito</td>
+  </tr>
+
+  <!-- PIS crédito -->
+  <tr>
+    <td class="col-label credito-lbl">PIS/COFINS crédito sobre custo + IPI</td>
+    <td class="col-val val-credito" id="out-pisCredito">0,00</td>
+  </tr>
+
+  <!-- ══ Resultado ══ -->
+  <tr class="row-section">
+    <td colspan="5" class="sec-result">▸ Resultado</td>
+  </tr>
+
+  <!-- Lucro Bruto -->
+  <tr class="row-result">
+    <td class="col-group grp-result" rowspan="2">Fórmulas<br>não<br>digitar</td>
+    <td class="col-label result-lbl">Lucro Bruto R$</td>
+    <td class="col-val val-result" id="out-lucroBruto">0,00</td>
+    <td class="cell-markup" rowspan="2">
+      <span class="mk-lbl">Mark Up</span>
+      <span class="mk-val" id="out-markup">0,00</span>
+    </td>
+  </tr>
+
+  <!-- Margem Bruta -->
+  <tr>
+    <td class="col-label result-lbl">Margem Bruta %</td>
+    <td class="col-val val-result" id="out-margemBruta">0,0%</td>
+  </tr>
+
+</table>
+</div><!-- /wrapper -->
+
+<script>
+  const state = { pis: 'SIM', icms: 'SIM', pecas: 'NAO', acessorios: 'NAO', veiculos: 'SIM' };
+
+  function setToggle(tipo, valor) {
+    state[tipo] = valor;
+    document.getElementById(`btn-${tipo}-sim`).className = 'tbtn' + (valor === 'SIM' ? ' t-sim' : '');
+    document.getElementById(`btn-${tipo}-nao`).className = 'tbtn' + (valor === 'NAO' ? ' t-nao' : '');
+    calcular();
+  }
+
+  const fmtBRL = v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtPct = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + '%';
+  const fmtNum = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function set(id, val) {
+    const el = document.getElementById(id);
+    if (!el || el.textContent === val) return;
+    el.textContent = val;
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+
+  function calcular() {
+    const precoVenda     = parseFloat(document.getElementById('precoVenda').value)     || 0;
+    const descPct        = parseFloat(document.getElementById('desconto').value)        || 0;
+    const custo          = parseFloat(document.getElementById('custo').value)           || 0;
+    const ipi            = parseFloat(document.getElementById('ipi').value)             || 0;
+    const creditoICMSpct = parseFloat(document.getElementById('creditoICMS').value)    || 0;
+    const comissaoPecasPct      = state.pecas      === 'SIM' ? 1.5 : 0;
+    const comissaoAcessoriosPct = state.acessorios === 'SIM' ? 2.0 : 0;
+    const comissaoVeiculosPct   = state.veiculos   === 'SIM' ? 3.0 : 0;
+    const comissaoPct = comissaoPecasPct + comissaoAcessoriosPct + comissaoVeiculosPct;
+    const outrasDespesas = parseFloat(document.getElementById('outrasDespesas').value) || 0;
+
+    const temPIS  = state.pis  === 'SIM';
+    const temICMS = state.icms === 'SIM';
+
+    // Alerta
+    document.getElementById('row-alert').style.display = precoVenda <= 0 ? '' : 'none';
+    document.querySelector('#row-alert td').style.display = precoVenda <= 0 ? '' : 'none';
+
+    // Débitos
+    const pvLiquido   = precoVenda * (1 - descPct / 100);
+    const icmsDebito  = temICMS ? pvLiquido * 0.17   : 0;
+    const pisDebito   = temPIS  ? pvLiquido * 0.0925 : 0;
+    const comissaoVal = pvLiquido * (comissaoPct / 100);
+
+    // Créditos
+    const baseCredito = custo + ipi;
+    const icmsCredito = temICMS ? baseCredito * (creditoICMSpct / 100) : 0;
+    const pisCredito  = temPIS  ? baseCredito * 0.0925 : 0;
+
+    // Resultado
+    const lucroBruto  = pvLiquido - icmsDebito - pisDebito + icmsCredito + pisCredito
+                        - custo - ipi - comissaoVal - outrasDespesas;
+    const margemBruta = pvLiquido > 0 ? (lucroBruto / pvLiquido) * 100 : 0;
+    const markup      = custo > 0 ? precoVenda / custo : 0;
+
+    // Labels
+    document.getElementById('lbl-credito-pct').textContent = fmtNum(creditoICMSpct) + '%';
+
+    // Saídas
+    set('out-pvLiquido',   fmtBRL(pvLiquido));
+    set('out-icmsDebito',  temICMS ? fmtBRL(icmsDebito)  : '—');
+    set('out-pisDebito',   temPIS  ? fmtBRL(pisDebito)   : '—');
+    set('out-comissaoVal', fmtBRL(comissaoVal));
+    set('out-icmsCredito', temICMS ? fmtBRL(icmsCredito) : '—');
+    set('out-pisCredito',  temPIS  ? fmtBRL(pisCredito)  : '—');
+    set('out-lucroBruto',  fmtBRL(lucroBruto));
+    set('out-margemBruta', fmtPct(margemBruta));
+    set('out-markup',      fmtNum(markup));
+
+    // Cor condicional
+    document.getElementById('out-lucroBruto').style.color  = lucroBruto  >= 0 ? '#0d2b4f' : '#a00';
+    document.getElementById('out-margemBruta').style.color = margemBruta >= 0 ? '#0d2b4f' : '#a00';
+  }
+
+  window.addEventListener('DOMContentLoaded', calcular);
+</script>
+</body>
+</html>
